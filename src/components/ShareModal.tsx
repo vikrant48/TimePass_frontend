@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { showAlert } from '../utils/alert';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal, Image, ActivityIndicator, Alert } from 'react-native';
 import { X, Search } from 'lucide-react-native';
 import axios from 'axios';
@@ -60,11 +61,11 @@ const ShareModal: React.FC<ShareModalProps> = ({ visible, onClose, post }) => {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            Alert.alert('Shared!', 'Post shared successfully.');
+            showAlert('Shared!', 'Post shared successfully.');
             onClose();
         } catch (error) {
             console.error('Share Error:', error);
-            Alert.alert('Error', 'Failed to share post. Please try again.');
+            showAlert('Error', 'Failed to share post. Please try again.');
         } finally {
             setSending(null);
         }

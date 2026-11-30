@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useAuth } from '../store/AuthContext';
 import { Eye, EyeOff, Mail, Lock, User } from 'lucide-react-native';
@@ -14,13 +15,13 @@ const RegisterScreen = ({ navigation }: any) => {
     const handleRegister = async () => {
         if (!username || !email || !password) {
             const msg = 'Please fill in all fields';
-            if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+            if (Platform.OS === 'web') alert(msg); else showAlert('Error', msg);
             return;
         }
 
         if (!email.includes('@')) {
             const msg = 'Please enter a valid email';
-            if (Platform.OS === 'web') alert(msg); else Alert.alert('Error', msg);
+            if (Platform.OS === 'web') alert(msg); else showAlert('Error', msg);
             return;
         }
 
@@ -28,7 +29,7 @@ const RegisterScreen = ({ navigation }: any) => {
             await register(username, email, password);
             if (Platform.OS === 'web') alert('Registration successful!');
         } catch (error: any) {
-            if (Platform.OS === 'web') alert(error.message); else Alert.alert('Registration Failed', error.message);
+            if (Platform.OS === 'web') alert(error.message); else showAlert('Registration Failed', error.message);
         }
     };
 

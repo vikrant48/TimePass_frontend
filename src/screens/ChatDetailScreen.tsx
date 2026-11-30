@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, KeyboardAvoidingView, Platform, Alert, Image, ActivityIndicator } from 'react-native';
 import { Send, Plus, Paperclip, Image as ImageIcon, Mic, Edit2, Trash2, X } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Audio } from 'expo-av';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
-import io from 'socket.io-client';
+import { createSocket } from '../utils/socket';
+import { uploadFile } from '../utils/upload';
 import { API_URL } from '../config';
 import { useTheme } from '../theme/ThemeContext';
 
@@ -83,7 +85,7 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
         } catch (error: any) {
             console.error('Error fetching messages:', error);
             if (error.response?.status === 403) {
-                Alert.alert('Access Denied', isGroup ? 'You are not a member of this group' : 'You need to be friends to chat with this user.');
+                showAlert('Access Denied', isGroup ? 'You are not a member of this group' : 'You need to be friends to chat with this user.');
                 navigation.goBack();
             }
         } finally {
@@ -93,8 +95,7 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
 
     useEffect(() => {
         fetchMessages(true);
-        socketRef.current = io(API_URL);
-        socketRef.current.emit('join', user.id);
+        socketRef.current = createSocket(token);
 
         if (isGroup) {
             socketRef.current.emit('joinGroupRooms', [group.id]);
@@ -102,7 +103,7 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
 
         socketRef.current.on('newGroupMessage', (msg: any) => {
             if (isGroup && msg.groupId === group.id) {
-                setMessages(prev => [...prev, msg]);
+                setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg]);
             }
         });
 
@@ -114,7 +115,9 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
         });
 
         socketRef.current.on('messageSent', (msg: any) => {
-            if (!isGroup) setMessages(prev => [...prev, msg]);
+            if (!isGroup && msg.receiverId === otherUser.id) {
+                setMessages(prev => prev.some(m => m.id === msg.id) ? prev : [...prev, msg]);
+            }
         });
 
         socketRef.current.on('messageStatusUpdate', (data: any) => {
@@ -174,7 +177,7 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
     const handlePickImage = async () => {
         const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (status !== 'granted') {
-            Alert.alert('Permission Denied', 'We need access to your gallery to send photos.');
+            showAlert('Permission Denied', 'We need access to your gallery to send photos.');
             return;
         }
 
@@ -188,47 +191,15 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
             const uri = result.assets[0].uri;
             setPicking(true);
             try {
-                const formData = new FormData();
-                const filename = uri.split('/').pop();
-                const match = /\.(\w+)$/.exec(filename || '');
-                const type = match ? `image/${match[1]}` : `image`;
-
-                if (Platform.OS === 'web') {
-                    const blob = await fetch(uri).then(r => r.blob());
-                    formData.append('images', blob, filename);
-                } else {
-                    formData.append('images', {
-                        uri,
-                        name: filename,
-                        type,
-                    } as any);
-                }
-
-                // Use the existing posts endpoint which handles S3 upload
-                const uploadResponse = await axios.post(`${API_URL}/api/posts`, formData, {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        'Content-Type': 'multipart/form-data'
-                    },
-                });
-
-                const s3Url = uploadResponse.data.images[0];
+                const s3Url = await uploadFile(uri, token, `photo_${Date.now()}.jpg`, 'image/jpeg');
                 const content = `PHOTO_SHARE|${s3Url}`;
 
-                const payload: any = { senderId: user.id, content };
+                const payload: any = { content };
                 if (isGroup) payload.groupId = group.id; else payload.receiverId = otherUser.id;
                 socketRef.current.emit('sendMessage', payload);
-
-                if (isGroup) {
-                    const optimisticMsg = {
-                        id: Math.random().toString(), senderId: user.id, groupId: group.id, content,
-                        createdAt: new Date().toISOString(), sender: { id: user.id, username: user.username }
-                    };
-                    setMessages(prev => [...prev, optimisticMsg]);
-                }
             } catch (error) {
                 console.error('Error uploading photo:', error);
-                Alert.alert('Upload Failed', 'Could not upload photo to S3');
+                showAlert('Upload Failed', 'Could not upload photo to S3');
             } finally {
                 setPicking(false);
             }
@@ -264,29 +235,11 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
         if (uri) {
             setPicking(true);
             try {
-                const formData = new FormData();
-                const filename = `voice_${Date.now()}.m4a`;
-                if (Platform.OS === 'web') {
-                    const blob = await fetch(uri).then(r => r.blob());
-                    formData.append('images', blob, filename);
-                } else {
-                    formData.append('images', { uri, name: filename, type: 'audio/m4a' } as any);
-                }
-
-                const uploadResponse = await axios.post(`${API_URL}/api/posts`, formData, {
-                    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
-                });
-
-                const content = `VOICE_MESSAGE|${uploadResponse.data.images[0]}`;
-                const payload: any = { senderId: user.id, content };
+                const audioUrl = await uploadFile(uri, token, `voice_${Date.now()}.m4a`, 'audio/m4a');
+                const content = `VOICE_MESSAGE|${audioUrl}`;
+                const payload: any = { content };
                 if (isGroup) payload.groupId = group.id; else payload.receiverId = otherUser.id;
                 socketRef.current.emit('sendMessage', payload);
-                if (isGroup) {
-                    setMessages(prev => [...prev, {
-                        id: Math.random().toString(), senderId: user.id, groupId: group.id, content,
-                        createdAt: new Date().toISOString(), sender: { id: user.id, username: user.username }
-                    }]);
-                }
             } catch (error) {
                 console.error('Error uploading voice message:', error);
             } finally {
@@ -306,7 +259,7 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
     };
 
     const handleDelete = (item: any) => {
-        Alert.alert('Delete Message', 'Are you sure you want to unsend this message?', [
+        showAlert('Delete Message', 'Are you sure you want to unsend this message?', [
             { text: 'Cancel', style: 'cancel' },
             {
                 text: 'Delete',
@@ -314,9 +267,6 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
                 onPress: () => {
                     socketRef.current.emit('deleteMessage', {
                         messageId: item.id,
-                        senderId: user.id,
-                        receiverId: isGroup ? undefined : otherUser.id,
-                        groupId: isGroup ? group.id : undefined
                     });
                 }
             }
@@ -347,7 +297,6 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
                 messageId: editingMessageId,
                 senderId: user.id,
                 content: message,
-                receiverId: isGroup ? undefined : otherUser.id,
                 groupId: isGroup ? group.id : undefined
             });
             setEditingMessageId(null);
@@ -355,16 +304,9 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
             return;
         }
 
-        const payload: any = { senderId: user.id, content: message };
+        const payload: any = { content: message };
         if (isGroup) payload.groupId = group.id; else payload.receiverId = otherUser.id;
         socketRef.current.emit('sendMessage', payload);
-        if (isGroup) {
-            const optimisticMsg = {
-                id: Math.random().toString(), senderId: user.id, groupId: group.id, content: message,
-                createdAt: new Date().toISOString(), sender: { id: user.id, username: user.username }
-            };
-            setMessages(prev => [...prev, optimisticMsg]);
-        }
         setMessage('');
     };
 
@@ -419,7 +361,7 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
 
         const handleLongPress = () => {
             if (isMine && !item.isDeleted) {
-                Alert.alert('Message Options', '', [
+                showAlert('Message Options', '', [
                     { text: 'Cancel', style: 'cancel' },
                     { text: 'Edit', onPress: () => handleEdit(item) },
                     { text: 'Unsend', style: 'destructive', onPress: () => handleDelete(item) }

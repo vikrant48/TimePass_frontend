@@ -16,7 +16,7 @@ import GroupSettingsScreen from '../screens/GroupSettingsScreen';
 import UserProfileScreen from '../screens/UserProfileScreen';
 import { useAuth } from '../store/AuthContext';
 import { Bell } from 'lucide-react-native';
-import io from 'socket.io-client';
+import { createSocket } from '../utils/socket';
 import axios from 'axios';
 import { API_URL } from '../config';
 import { useTheme } from '../theme/ThemeContext';
@@ -45,8 +45,7 @@ const TabNavigator = () => {
         if (user) {
             fetchRequests();
 
-            socketRef.current = io(API_URL);
-            socketRef.current.emit('join', user.id);
+            socketRef.current = createSocket(token);
 
             socketRef.current.on('newFriendRequest', () => {
                 setRequestCount(prev => prev + 1);
@@ -58,7 +57,7 @@ const TabNavigator = () => {
                 }
             };
         }
-    }, [user, token]);
+    }, [user?.id, token]);
 
     return (
         <Tab.Navigator
@@ -138,16 +137,9 @@ const TabNavigator = () => {
 };
 
 const MainNavigator = () => {
-    const { user, isLoading } = useAuth();
-    const { theme } = useTheme();
-
-    if (isLoading) {
-        return (
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.background }}>
-                <ActivityIndicator size="large" color={theme.colors.primary} />
-            </View>
-        );
-    }
+    // Note: login/register show their own loading state. Don't swap the whole
+    // navigator for a spinner here, or the Login screen unmounts and loses its input.
+    const { user } = useAuth();
 
     return (
         <Stack.Navigator

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Image, StyleSheet, ActivityIndicator, Alert, ScrollView } from 'react-native';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
@@ -28,7 +29,7 @@ const GroupSettingsScreen = ({ route, navigation }: any) => {
             setDescription(response.data.description || '');
         } catch (error) {
             console.error('Error fetching group details:', error);
-            Alert.alert('Error', 'Failed to load group settings');
+            showAlert('Error', 'Failed to load group settings');
         } finally {
             setLoading(false);
         }
@@ -40,10 +41,10 @@ const GroupSettingsScreen = ({ route, navigation }: any) => {
             await axios.put(`${API_URL}/api/groups/${groupId}`, { name, description }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            Alert.alert('Success', 'Group updated successfully');
+            showAlert('Success', 'Group updated successfully');
             fetchGroupDetails();
         } catch (error) {
-            Alert.alert('Error', 'Failed to update group');
+            showAlert('Error', 'Failed to update group');
         } finally {
             setSaving(false);
         }
@@ -54,10 +55,10 @@ const GroupSettingsScreen = ({ route, navigation }: any) => {
             await axios.post(`${API_URL}/api/groups/manage-member`, { groupId, userId, action }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            Alert.alert('Success', action === 'REMOVE' ? 'Member removed' : 'Member promoted');
+            showAlert('Success', action === 'REMOVE' ? 'Member removed' : 'Member promoted');
             fetchGroupDetails();
         } catch (error) {
-            Alert.alert('Error', 'Action failed');
+            showAlert('Error', 'Action failed');
         }
     };
 

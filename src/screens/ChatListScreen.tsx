@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { showAlert } from '../utils/alert';
 import { View, Text, FlatList, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Alert, TextInput } from 'react-native';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
@@ -114,10 +115,10 @@ const ChatListScreen = ({ navigation }: any) => {
             await axios.post(`${API_URL}/api/friends/send`, { receiverId }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            Alert.alert('Request Sent', 'Friend request sent successfully.');
+            showAlert('Request Sent', 'Friend request sent successfully.');
             fetchData();
         } catch (error: any) {
-            Alert.alert('Error', error.response?.data?.message || 'Failed to send request');
+            showAlert('Error', error.response?.data?.message || 'Failed to send request');
         }
     };
 
@@ -128,7 +129,7 @@ const ChatListScreen = ({ navigation }: any) => {
             });
             fetchData();
         } catch (error: any) {
-            Alert.alert('Error', 'Failed to respond to invitation');
+            showAlert('Error', 'Failed to respond to invitation');
         }
     };
 

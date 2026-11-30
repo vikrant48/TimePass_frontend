@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Image, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
@@ -41,7 +42,7 @@ const CreateGroupScreen = ({ navigation }: any) => {
 
     const handleCreate = async () => {
         if (!name.trim()) {
-            Alert.alert('Error', 'Group name is required');
+            showAlert('Error', 'Group name is required');
             return;
         }
 
@@ -54,10 +55,10 @@ const CreateGroupScreen = ({ navigation }: any) => {
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            Alert.alert('Success', 'Group created successfully!');
+            showAlert('Success', 'Group created successfully!');
             navigation.goBack();
         } catch (error: any) {
-            Alert.alert('Error', error.response?.data?.message || 'Failed to create group');
+            showAlert('Error', error.response?.data?.message || 'Failed to create group');
         } finally {
             setCreating(false);
         }

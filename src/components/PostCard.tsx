@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { showAlert } from '../utils/alert';
 import { View, Text, Image, StyleSheet, TouchableOpacity, TextInput, FlatList, Dimensions, Alert } from 'react-native';
 import { Heart, MessageCircle, Send, MoreHorizontal } from 'lucide-react-native';
 import axios from 'axios';
@@ -73,10 +74,10 @@ const PostCard: React.FC<PostProps> = ({ post, onLike, onShare, onComment, navig
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            Alert.alert('Reported', 'Post reported. Thank you for helping keep our community safe.');
+            showAlert('Reported', 'Post reported. Thank you for helping keep our community safe.');
         } catch (error) {
             console.error('Report error:', error);
-            Alert.alert('Error', 'Failed to report post.');
+            showAlert('Error', 'Failed to report post.');
         }
     };
 
@@ -95,7 +96,7 @@ const PostCard: React.FC<PostProps> = ({ post, onLike, onShare, onComment, navig
                     <Text style={[styles.username, { color: theme.colors.text }]}>{post.user.username}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity onPress={() => {
-                    Alert.alert(
+                    showAlert(
                         "Post Options",
                         "",
                         [

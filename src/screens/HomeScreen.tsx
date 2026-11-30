@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, FlatList, StyleSheet, ActivityIndicator, RefreshControl, TouchableOpacity, Platform, TextInput, ScrollView, Image } from 'react-native';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
@@ -34,6 +34,7 @@ const HomeScreen = ({ navigation }: any) => {
     const [selectedStoryIndex, setSelectedStoryIndex] = useState(0);
     const { user, token } = useAuth();
     const { theme } = useTheme();
+    const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const fetchPosts = async (isRefreshing = false, search = searchQuery) => {
         if (!isRefreshing && (loadingMore || !hasMore)) return;
@@ -87,11 +88,11 @@ const HomeScreen = ({ navigation }: any) => {
 
     const handleSearch = (text: string) => {
         setSearchQuery(text);
-        // Debounce search
-        const timeout = setTimeout(() => {
+        // Debounce: only search 500ms after the user stops typing
+        if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+        searchTimeoutRef.current = setTimeout(() => {
             fetchPosts(true, text);
         }, 500);
-        return () => clearTimeout(timeout);
     };
 
     const handleLike = async (postId: string, isLiked: boolean) => {
@@ -221,7 +222,10 @@ const HomeScreen = ({ navigation }: any) => {
             <CreatePostModal
                 visible={modalVisible}
                 onClose={() => setModalVisible(false)}
-                onPostCreated={onRefresh}
+                onPostCreated={() => {
+                    onRefresh();
+                    fetchStories();
+                }}
             />
 
             <ShareModal

@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { showAlert } from '../utils/alert';
+import { uploadFile, isLocalUri } from '../utils/upload';
 import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Alert, ScrollView, Platform, KeyboardAvoidingView } from 'react-native';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
@@ -61,27 +63,34 @@ const ProfileScreen = () => {
 
     const handleUpdate = async () => {
         if (!username.trim()) {
-            Alert.alert('Error', 'Username cannot be empty');
+            showAlert('Error', 'Username cannot be empty');
             return;
         }
 
         setLoading(true);
         try {
+            // A newly picked photo is still a local file: upload it first so everyone can see it
+            let avatarUrl = avatar;
+            if (isLocalUri(avatar)) {
+                avatarUrl = await uploadFile(avatar, token, `avatar_${Date.now()}.jpg`, 'image/jpeg');
+                setAvatar(avatarUrl);
+            }
+
             const response = await axios.put(`${API_URL}/api/auth/profile`, {
                 username,
-                avatar,
+                avatar: avatarUrl,
                 bio,
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            setUser(response.data);
+            setUser({ ...user, ...response.data });
             setStats(response.data._count || { followers: 0, following: 0, posts: 0 });
-            Alert.alert('Success', 'Profile updated successfully!');
+            showAlert('Success', 'Profile updated successfully!');
         } catch (error: any) {
             console.error('Update Profile Error:', error);
             const message = error.response?.data?.message || 'Error updating profile';
-            Alert.alert('Error', message);
+            showAlert('Error', message);
         } finally {
             setLoading(false);
         }

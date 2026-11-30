@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { showAlert } from '../utils/alert';
 import { View, Text, FlatList, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
@@ -36,14 +37,14 @@ const FriendRequestsScreen = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
 
-            Alert.alert(status === 'ACCEPTED' ? 'Accepted!' : 'Rejected',
+            showAlert(status === 'ACCEPTED' ? 'Accepted!' : 'Rejected',
                 status === 'ACCEPTED' ? 'You can now chat with this user.' : 'Request rejected.');
 
             // Remove from list
             setRequests(prev => prev.filter(r => r.id !== requestId));
         } catch (error) {
             console.error('Response error:', error);
-            Alert.alert('Error', 'Failed to update request.');
+            showAlert('Error', 'Failed to update request.');
         }
     };
 

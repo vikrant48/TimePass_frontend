@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { showAlert } from '../utils/alert';
 import { View, Text, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Alert, ScrollView } from 'react-native';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
@@ -29,7 +30,7 @@ const UserProfileScreen = ({ route, navigation }: any) => {
             setUser(response.data);
         } catch (error) {
             console.error('Error fetching user profile:', error);
-            Alert.alert('Error', 'Could not load user profile');
+            showAlert('Error', 'Could not load user profile');
         } finally {
             setLoading(false);
         }
@@ -57,7 +58,7 @@ const UserProfileScreen = ({ route, navigation }: any) => {
             fetchUserProfile();
         } catch (error) {
             console.error('Error toggling follow:', error);
-            Alert.alert('Error', 'Could not update follow status');
+            showAlert('Error', 'Could not update follow status');
         } finally {
             setFollowLoading(false);
         }
@@ -68,14 +69,14 @@ const UserProfileScreen = ({ route, navigation }: any) => {
             const response = await axios.post(`${API_URL}/api/privacy/block`, { blockedId: userId }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            Alert.alert(response.data.isBlocked ? 'User Blocked' : 'User Unblocked', response.data.message);
+            showAlert(response.data.isBlocked ? 'User Blocked' : 'User Unblocked', response.data.message);
             // Optionally navigate back or refresh feed
             if (response.data.isBlocked) {
                 navigation.goBack();
             }
         } catch (error) {
             console.error('Block error:', error);
-            Alert.alert('Error', 'Could not block user');
+            showAlert('Error', 'Could not block user');
         }
     };
 
@@ -88,10 +89,10 @@ const UserProfileScreen = ({ route, navigation }: any) => {
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            Alert.alert('User Reported', 'Thank you for helping keep our community safe.');
+            showAlert('User Reported', 'Thank you for helping keep our community safe.');
         } catch (error) {
             console.error('Report user error:', error);
-            Alert.alert('Error', 'Could not report user');
+            showAlert('Error', 'Could not report user');
         }
     };
 
@@ -119,7 +120,7 @@ const UserProfileScreen = ({ route, navigation }: any) => {
                     <TouchableOpacity
                         style={styles.moreOptions}
                         onPress={() => {
-                            Alert.alert(
+                            showAlert(
                                 "Options",
                                 "",
                                 [
