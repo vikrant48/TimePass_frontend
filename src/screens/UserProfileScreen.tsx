@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from '../utils/errors';
 import { showAlert } from '../utils/alert';
 import { View, Text, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Alert, ScrollView } from 'react-native';
 import axios from 'axios';
@@ -30,7 +31,7 @@ const UserProfileScreen = ({ route, navigation }: any) => {
             setUser(response.data);
         } catch (error) {
             console.error('Error fetching user profile:', error);
-            showAlert('Error', 'Could not load user profile');
+            showAlert("Couldn't load profile", getErrorMessage(error));
         } finally {
             setLoading(false);
         }
@@ -58,7 +59,7 @@ const UserProfileScreen = ({ route, navigation }: any) => {
             fetchUserProfile();
         } catch (error) {
             console.error('Error toggling follow:', error);
-            showAlert('Error', 'Could not update follow status');
+            showAlert("Couldn't update follow", getErrorMessage(error));
         } finally {
             setFollowLoading(false);
         }
@@ -76,7 +77,7 @@ const UserProfileScreen = ({ route, navigation }: any) => {
             }
         } catch (error) {
             console.error('Block error:', error);
-            showAlert('Error', 'Could not block user');
+            showAlert("Couldn't block user", getErrorMessage(error));
         }
     };
 
@@ -92,7 +93,7 @@ const UserProfileScreen = ({ route, navigation }: any) => {
             showAlert('User Reported', 'Thank you for helping keep our community safe.');
         } catch (error) {
             console.error('Report user error:', error);
-            showAlert('Error', 'Could not report user');
+            showAlert("Couldn't report user", getErrorMessage(error));
         }
     };
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from '../utils/errors';
 import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Image, StyleSheet, ActivityIndicator, Alert, ScrollView } from 'react-native';
 import axios from 'axios';
@@ -29,7 +30,7 @@ const GroupSettingsScreen = ({ route, navigation }: any) => {
             setDescription(response.data.description || '');
         } catch (error) {
             console.error('Error fetching group details:', error);
-            showAlert('Error', 'Failed to load group settings');
+            showAlert("Couldn't load group", getErrorMessage(error));
         } finally {
             setLoading(false);
         }
@@ -44,7 +45,7 @@ const GroupSettingsScreen = ({ route, navigation }: any) => {
             showAlert('Success', 'Group updated successfully');
             fetchGroupDetails();
         } catch (error) {
-            showAlert('Error', 'Failed to update group');
+            showAlert("Couldn't update group", getErrorMessage(error));
         } finally {
             setSaving(false);
         }
@@ -58,7 +59,7 @@ const GroupSettingsScreen = ({ route, navigation }: any) => {
             showAlert('Success', action === 'REMOVE' ? 'Member removed' : 'Member promoted');
             fetchGroupDetails();
         } catch (error) {
-            showAlert('Error', 'Action failed');
+            showAlert("Couldn't update member", getErrorMessage(error));
         }
     };
 

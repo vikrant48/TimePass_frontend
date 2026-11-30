@@ -139,7 +139,17 @@ const TabNavigator = () => {
 const MainNavigator = () => {
     // Note: login/register show their own loading state. Don't swap the whole
     // navigator for a spinner here, or the Login screen unmounts and loses its input.
-    const { user } = useAuth();
+    const { user, isRestoring } = useAuth();
+    const { theme } = useTheme();
+
+    // While the saved login is loading, show a spinner instead of flashing the Login screen
+    if (isRestoring) {
+        return (
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.background }}>
+                <ActivityIndicator size="large" color={theme.colors.primary} />
+            </View>
+        );
+    }
 
     return (
         <Stack.Navigator

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getErrorMessage } from '../utils/errors';
 import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, FlatList, Image, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import axios from 'axios';
@@ -58,7 +59,7 @@ const CreateGroupScreen = ({ navigation }: any) => {
             showAlert('Success', 'Group created successfully!');
             navigation.goBack();
         } catch (error: any) {
-            showAlert('Error', error.response?.data?.message || 'Failed to create group');
+            showAlert("Couldn't create group", getErrorMessage(error));
         } finally {
             setCreating(false);
         }

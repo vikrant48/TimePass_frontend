@@ -111,21 +111,6 @@ const HomeScreen = ({ navigation }: any) => {
         }
     };
 
-    const handleComment = async (postId: string, content: string) => {
-        try {
-            await axios.post(`${API_URL}/api/posts/${postId}/comment`, { content }, {
-                headers: { Authorization: `Bearer ${token}` },
-            });
-            setPosts(prev => prev.map(p =>
-                p.id === postId
-                    ? { ...p, _count: { ...p._count, comments: p._count.comments + 1 } }
-                    : p
-            ));
-        } catch (error) {
-            console.error('Error commenting:', error);
-        }
-    };
-
     const renderStories = () => {
         return (
             <View style={[styles.storiesContainer, { borderBottomColor: theme.colors.border }]}>
@@ -188,7 +173,7 @@ const HomeScreen = ({ navigation }: any) => {
                     <PostCard
                         post={item}
                         onLike={(isLiked) => handleLike(item.id, isLiked)}
-                        onComment={(content) => handleComment(item.id, content)}
+                        onDeleted={(postId) => setPosts(prev => prev.filter(p => p.id !== postId))}
                         onShare={() => {
                             setSelectedPost(item);
                             setShareModalVisible(true);

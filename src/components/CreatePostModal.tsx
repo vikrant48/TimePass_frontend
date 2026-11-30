@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import { compressImage } from '../utils/image';
+import { getErrorMessage } from '../utils/errors';
+import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, Image, ActivityIndicator, Platform, ScrollView } from 'react-native';
 import { Camera, X } from 'lucide-react-native';
 import axios from 'axios';
@@ -26,11 +29,12 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ visible, onClose, onP
             allowsMultipleSelection: !isStory,
             selectionLimit: isStory ? 1 : 10,
             aspect: [1, 1],
-            quality: 0.8,
+            quality: 1, // compressed once by compressImage()
         });
 
         if (!result.canceled) {
-            const uris = result.assets.map(a => a.uri);
+            // Shrink photos right away so the upload later is fast
+            const uris = await Promise.all(result.assets.map(a => compressImage(a.uri, a.width)));
             setImageUrls(isStory ? [uris[0]] : [...imageUrls, ...uris].slice(0, 10));
         }
     };
@@ -93,9 +97,9 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ visible, onClose, onP
             setIsStory(false);
             onPostCreated();
             onClose();
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error creating post/story:', error);
-            alert('Failed to share');
+            showAlert("Couldn't share", getErrorMessage(error, 'Your post could not be shared. Please try again.'));
         } finally {
             setLoading(false);
         }

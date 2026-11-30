@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getErrorMessage } from '../utils/errors';
 import { showAlert } from '../utils/alert';
 import { View, Text, Image, StyleSheet, TouchableOpacity, TextInput, FlatList, Dimensions, Alert } from 'react-native';
 import { Heart, MessageCircle, Send, MoreHorizontal } from 'lucide-react-native';
@@ -6,6 +7,7 @@ import axios from 'axios';
 import { API_URL } from '../config';
 import { useTheme } from '../theme/ThemeContext';
 import { useAuth } from '../store/AuthContext';
+import CommentsModal from './CommentsModal';
 
 interface PostProps {
     post: {
@@ -26,8 +28,9 @@ interface PostProps {
         comments?: any[];
     };
     onLike: (isLiked: boolean) => void;
-    onComment: (comment: string) => void;
     onShare: () => void;
+    /** Called after the owner deletes this post, so the feed can remove it */
+    onDeleted?: (postId: string) => void;
     navigation: any;
 }
 
@@ -39,16 +42,19 @@ const getPublicUrl = (url: string) => {
     return url;
 };
 
-const PostCard: React.FC<PostProps> = ({ post, onLike, onShare, onComment, navigation }) => {
+const PostCard: React.FC<PostProps> = ({ post, onLike, onShare, onDeleted, navigation }) => {
     // Transform images to public URLs
     const images = post.images.map(getPublicUrl);
     const [isLiked, setIsLiked] = useState(post.isLiked);
     const [likeCount, setLikeCount] = useState(post._count.likes);
-    const [showCommentInput, setShowCommentInput] = useState(false);
-    const [commentText, setCommentText] = useState('');
+    const [commentsVisible, setCommentsVisible] = useState(false);
+    const [commentCount, setCommentCount] = useState(post._count.comments);
+    // Feed shows the newest few comments; the API returns them newest-first
+    const [recentComments, setRecentComments] = useState<any[]>((post.comments || []).slice(0, 2).reverse());
     const [activeIndex, setActiveIndex] = useState(0);
     const { theme } = useTheme();
-    const { token } = useAuth();
+    const { token, user } = useAuth();
+    const isMine = user?.id === post.user.id;
 
     const handleLikeToggle = () => {
         const newStatus = !isLiked;
@@ -57,11 +63,34 @@ const PostCard: React.FC<PostProps> = ({ post, onLike, onShare, onComment, navig
         onLike(newStatus);
     };
 
-    const handleCommentSubmit = () => {
-        if (commentText.trim()) {
-            onComment(commentText);
-            setCommentText('');
-            setShowCommentInput(false);
+    const handleCommentAdded = (comment: any) => {
+        setCommentCount(prev => prev + 1);
+        setRecentComments(prev => [...prev, comment].slice(-2));
+    };
+
+    const handleDelete = async () => {
+        try {
+            await axios.delete(`${API_URL}/api/posts/${post.id}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            onDeleted?.(post.id);
+        } catch (error) {
+            console.error('Delete post error:', error);
+            showAlert("Couldn't delete post", getErrorMessage(error));
+        }
+    };
+
+    const showOptions = () => {
+        if (isMine) {
+            showAlert('Delete this post?', 'This will permanently remove the post with its likes and comments.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Delete', style: 'destructive', onPress: handleDelete },
+            ]);
+        } else {
+            showAlert('Report this post?', 'Our team will review it.', [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Report', style: 'destructive', onPress: handleReport },
+            ]);
         }
     };
 
@@ -77,7 +106,7 @@ const PostCard: React.FC<PostProps> = ({ post, onLike, onShare, onComment, navig
             showAlert('Reported', 'Post reported. Thank you for helping keep our community safe.');
         } catch (error) {
             console.error('Report error:', error);
-            showAlert('Error', 'Failed to report post.');
+            showAlert("Couldn't report post", getErrorMessage(error));
         }
     };
 
@@ -95,16 +124,7 @@ const PostCard: React.FC<PostProps> = ({ post, onLike, onShare, onComment, navig
                     />
                     <Text style={[styles.username, { color: theme.colors.text }]}>{post.user.username}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => {
-                    showAlert(
-                        "Post Options",
-                        "",
-                        [
-                            { text: "Report Post", onPress: handleReport, style: 'destructive' },
-                            { text: "Cancel", style: 'cancel' }
-                        ]
-                    );
-                }}>
+                <TouchableOpacity onPress={showOptions} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                     <MoreHorizontal color={theme.colors.text} size={20} />
                 </TouchableOpacity>
             </View>
@@ -157,7 +177,7 @@ const PostCard: React.FC<PostProps> = ({ post, onLike, onShare, onComment, navig
                     </TouchableOpacity>
                     <TouchableOpacity
                         style={styles.actionButton}
-                        onPress={() => setShowCommentInput(!showCommentInput)}
+                        onPress={() => setCommentsVisible(true)}
                     >
                         <MessageCircle color={theme.colors.text} size={24} />
                     </TouchableOpacity>
@@ -178,42 +198,38 @@ const PostCard: React.FC<PostProps> = ({ post, onLike, onShare, onComment, navig
                 </View>
             </View>
 
-            {post.comments && post.comments.length > 0 && (
-                <View style={styles.commentsList}>
-                    {post.comments.map((comment: any) => (
-                        <View key={comment.id} style={styles.commentItem}>
-                            <Text style={[styles.commentUsername, { color: theme.colors.text }]}>{comment.user.username} </Text>
-                            <Text style={[styles.commentText, { color: theme.colors.subtext }]}>{comment.content}</Text>
-                        </View>
-                    ))}
-                </View>
-            )}
-
-            {showCommentInput && (
-                <View style={styles.commentInputContainer}>
-                    <View style={[styles.inputWrapper, { borderBottomColor: theme.colors.border }]}>
-                        <TextInput
-                            style={[styles.commentInput, { color: theme.colors.text }]}
-                            placeholder="Add a comment..."
-                            placeholderTextColor={theme.colors.subtext}
-                            value={commentText}
-                            onChangeText={setCommentText}
-                            multiline
-                        />
-                        <TouchableOpacity onPress={handleCommentSubmit}>
-                            <Text style={[styles.postText, { color: theme.colors.primary }]}>Post</Text>
-                        </TouchableOpacity>
-                    </View>
-                </View>
-            )}
-
-            {post._count.comments > 0 && (
-                <TouchableOpacity style={styles.commentsContainer}>
+            {commentCount > 2 && (
+                <TouchableOpacity style={styles.commentsContainer} onPress={() => setCommentsVisible(true)}>
                     <Text style={[styles.viewCommentsText, { color: theme.colors.subtext }]}>
-                        View all {post._count.comments} comments
+                        View all {commentCount} comments
                     </Text>
                 </TouchableOpacity>
             )}
+
+            {recentComments.length > 0 && (
+                <TouchableOpacity style={styles.commentsList} onPress={() => setCommentsVisible(true)} activeOpacity={0.7}>
+                    {recentComments.map((comment: any) => (
+                        <View key={comment.id} style={styles.commentItem}>
+                            <Text style={[styles.commentText, { color: theme.colors.text }]} numberOfLines={2}>
+                                <Text style={styles.commentUsername}>{comment.user?.username} </Text>
+                                {comment.content}
+                            </Text>
+                        </View>
+                    ))}
+                </TouchableOpacity>
+            )}
+
+            <TouchableOpacity style={styles.commentsContainer} onPress={() => setCommentsVisible(true)}>
+                <Text style={[styles.viewCommentsText, { color: theme.colors.subtext }]}>Add a comment...</Text>
+            </TouchableOpacity>
+
+            <CommentsModal
+                visible={commentsVisible}
+                postId={post.id}
+                onClose={() => setCommentsVisible(false)}
+                onCommentAdded={handleCommentAdded}
+                onPressUser={(userId) => navigation.navigate('UserProfile', { userId })}
+            />
         </View>
     );
 };

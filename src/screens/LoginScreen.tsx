@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { getErrorMessage } from '../utils/errors';
+import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { useAuth } from '../store/AuthContext';
 import { Eye, EyeOff } from 'lucide-react-native';
@@ -17,7 +19,7 @@ const LoginScreen = ({ navigation }: any) => {
         try {
             await login(email, password);
         } catch (error: any) {
-            alert(error.response?.data?.message || 'Login failed. Please check your credentials.');
+            showAlert('Login failed', getErrorMessage(error, 'Please check your email and password.'));
         }
     };
 

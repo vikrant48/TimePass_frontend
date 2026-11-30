@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { compressImage } from '../utils/image';
+import { getErrorMessage } from '../utils/errors';
 import { showAlert } from '../utils/alert';
 import { uploadFile, isLocalUri } from '../utils/upload';
 import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Alert, ScrollView, Platform, KeyboardAvoidingView } from 'react-native';
@@ -53,11 +55,13 @@ const ProfileScreen = () => {
             mediaTypes: ['images'],
             allowsEditing: true,
             aspect: [1, 1],
-            quality: 0.5,
+            quality: 1, // compressed once by compressImage()
         });
 
         if (!result.canceled) {
-            setAvatar(result.assets[0].uri);
+            const asset = result.assets[0];
+            // Profile photos are shown small, so 400px is plenty
+            setAvatar(await compressImage(asset.uri, asset.width, 400));
         }
     };
 
@@ -89,8 +93,7 @@ const ProfileScreen = () => {
             showAlert('Success', 'Profile updated successfully!');
         } catch (error: any) {
             console.error('Update Profile Error:', error);
-            const message = error.response?.data?.message || 'Error updating profile';
-            showAlert('Error', message);
+            showAlert("Couldn't update profile", getErrorMessage(error));
         } finally {
             setLoading(false);
         }

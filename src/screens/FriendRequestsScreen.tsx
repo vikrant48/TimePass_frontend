@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getErrorMessage } from '../utils/errors';
 import { showAlert } from '../utils/alert';
 import { View, Text, FlatList, TouchableOpacity, Image, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import axios from 'axios';
@@ -44,7 +45,7 @@ const FriendRequestsScreen = () => {
             setRequests(prev => prev.filter(r => r.id !== requestId));
         } catch (error) {
             console.error('Response error:', error);
-            showAlert('Error', 'Failed to update request.');
+            showAlert("Couldn't update request", getErrorMessage(error));
         }
     };
 

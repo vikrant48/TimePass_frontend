@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getErrorMessage } from '../utils/errors';
 import { showAlert } from '../utils/alert';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Modal, Image, ActivityIndicator, Alert } from 'react-native';
 import { X, Search } from 'lucide-react-native';
@@ -65,7 +66,7 @@ const ShareModal: React.FC<ShareModalProps> = ({ visible, onClose, post }) => {
             onClose();
         } catch (error) {
             console.error('Share Error:', error);
-            showAlert('Error', 'Failed to share post. Please try again.');
+            showAlert("Couldn't share post", getErrorMessage(error));
         } finally {
             setSending(null);
         }

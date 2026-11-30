@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { compressImage } from '../utils/image';
+import { getErrorMessage } from '../utils/errors';
 import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, KeyboardAvoidingView, Platform, Alert, Image, ActivityIndicator } from 'react-native';
 import { Send, Plus, Paperclip, Image as ImageIcon, Mic, Edit2, Trash2, X } from 'lucide-react-native';
@@ -77,6 +79,12 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
 
             if (isInitial) {
                 setMessages(newMessages);
+                // Opening the chat reads it: clears the unread badge and sends read receipts
+                if (!isGroup) {
+                    axios.post(`${API_URL}/api/messages/mark-read`, { otherUserId: otherUser.id }, {
+                        headers: { Authorization: `Bearer ${token}` }
+                    }).catch(() => {});
+                }
             } else {
                 setMessages(prev => [...newMessages, ...prev]);
             }
@@ -184,13 +192,14 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
         const result = await ImagePicker.launchImageLibraryAsync({
             mediaTypes: ['images'],
             allowsEditing: true,
-            quality: 0.7,
+            quality: 1, // compressed once by compressImage()
         });
 
         if (!result.canceled) {
-            const uri = result.assets[0].uri;
+            const asset = result.assets[0];
             setPicking(true);
             try {
+                const uri = await compressImage(asset.uri, asset.width);
                 const s3Url = await uploadFile(uri, token, `photo_${Date.now()}.jpg`, 'image/jpeg');
                 const content = `PHOTO_SHARE|${s3Url}`;
 
@@ -199,7 +208,7 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
                 socketRef.current.emit('sendMessage', payload);
             } catch (error) {
                 console.error('Error uploading photo:', error);
-                showAlert('Upload Failed', 'Could not upload photo to S3');
+                showAlert("Couldn't send photo", getErrorMessage(error));
             } finally {
                 setPicking(false);
             }
@@ -242,6 +251,7 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
                 socketRef.current.emit('sendMessage', payload);
             } catch (error) {
                 console.error('Error uploading voice message:', error);
+                showAlert("Couldn't send voice message", getErrorMessage(error));
             } finally {
                 setPicking(false);
             }
