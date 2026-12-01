@@ -10,6 +10,7 @@ import * as Notifications from 'expo-notifications';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ServerWakeBanner from './src/components/ServerWakeBanner';
 import { wakeUpServer } from './src/utils/serverStatus';
+import { useAppUpdates } from './src/utils/appUpdates';
 import { navigationRef, openFromNotification } from './src/navigation/navigationRef';
 import { Platform } from 'react-native';
 
@@ -21,6 +22,9 @@ function AppInner() {
   const handledNotificationIds = React.useRef(new Set<string>());
   const userRef = React.useRef<any>(null);
   userRef.current = user;
+
+  // Download new app versions automatically (EAS Update)
+  useAppUpdates();
 
   // Start waking up the (free-tier) server right away, before the user logs in
   React.useEffect(() => {
