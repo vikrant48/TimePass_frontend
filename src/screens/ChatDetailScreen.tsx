@@ -3,8 +3,8 @@ import { compressImage } from '../utils/image';
 import { getErrorMessage } from '../utils/errors';
 import { showAlert } from '../utils/alert';
 import { View, Text, TextInput, TouchableOpacity, FlatList, StyleSheet, KeyboardAvoidingView, Platform, Alert, Image, ActivityIndicator } from 'react-native';
-import { Send, Plus, Paperclip, Image as ImageIcon, Mic, Edit2, Trash2, X } from 'lucide-react-native';
-import * as ImagePicker from 'expo-image-picker';
+import { Send, Plus, Paperclip, Image as ImageIcon, Mic, Edit2, Trash2, X, Camera } from 'lucide-react-native';
+import { takePhoto, chooseFromGallery, PhotoAsset } from '../utils/photoPicker';
 import { Audio } from 'expo-av';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
@@ -182,21 +182,19 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
         }
     };
 
-    const handlePickImage = async () => {
-        const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-        if (status !== 'granted') {
-            showAlert('Permission Denied', 'We need access to your gallery to send photos.');
+    /** "+" opens the gallery, the camera icon opens the camera */
+    const handlePickImage = async (source: 'gallery' | 'camera') => {
+        let asset: PhotoAsset | undefined;
+        try {
+            [asset] = source === 'camera'
+                ? await takePhoto({ allowsEditing: true })
+                : await chooseFromGallery({ allowsEditing: true });
+        } catch (error) {
+            showAlert("Couldn't open photos", getErrorMessage(error));
             return;
         }
 
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'],
-            allowsEditing: true,
-            quality: 1, // compressed once by compressImage()
-        });
-
-        if (!result.canceled) {
-            const asset = result.assets[0];
+        if (asset) {
             setPicking(true);
             try {
                 const uri = await compressImage(asset.uri, asset.width);
@@ -490,9 +488,16 @@ const ChatDetailScreen = ({ route, navigation }: any) => {
                 {picking ? (
                     <ActivityIndicator size="small" color={theme.colors.primary} style={{ marginRight: 10 }} />
                 ) : (
-                    <TouchableOpacity style={styles.attachButton} onPress={handlePickImage} disabled={isRecording}>
-                        <Plus color={isRecording ? theme.colors.border : theme.colors.primary} size={24} />
-                    </TouchableOpacity>
+                    <>
+                        <TouchableOpacity style={styles.attachButton} onPress={() => handlePickImage('gallery')} disabled={isRecording}>
+                            <Plus color={isRecording ? theme.colors.border : theme.colors.primary} size={24} />
+                        </TouchableOpacity>
+                        {Platform.OS !== 'web' && (
+                            <TouchableOpacity style={styles.attachButton} onPress={() => handlePickImage('camera')} disabled={isRecording}>
+                                <Camera color={isRecording ? theme.colors.border : theme.colors.primary} size={24} />
+                            </TouchableOpacity>
+                        )}
+                    </>
                 )}
 
                 <TextInput

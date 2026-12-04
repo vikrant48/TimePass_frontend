@@ -7,7 +7,7 @@ import { Camera, X } from 'lucide-react-native';
 import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
 import { API_URL } from '../config';
-import * as ImagePicker from 'expo-image-picker';
+import { pickPhotos } from '../utils/photoPicker';
 
 interface CreatePostModalProps {
     visible: boolean;
@@ -23,19 +23,17 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ visible, onClose, onP
     const { token } = useAuth();
 
     const pickImage = async () => {
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'],
-            allowsEditing: !isStory && imageUrls.length === 0, // Disable editing for multiple
-            allowsMultipleSelection: !isStory,
-            selectionLimit: isStory ? 1 : 10,
+        // Camera or gallery; a feed post can have up to 10 photos
+        const assets = await pickPhotos({
+            allowsEditing: !isStory,
             aspect: [1, 1],
-            quality: 1, // compressed once by compressImage()
+            selectionLimit: isStory ? 1 : Math.max(1, 10 - imageUrls.length),
         });
 
-        if (!result.canceled) {
+        if (assets.length > 0) {
             // Shrink photos right away so the upload later is fast
-            const uris = await Promise.all(result.assets.map(a => compressImage(a.uri, a.width)));
-            setImageUrls(isStory ? [uris[0]] : [...imageUrls, ...uris].slice(0, 10));
+            const uris = await Promise.all(assets.map(a => compressImage(a.uri, a.width)));
+            setImageUrls(prev => isStory ? [uris[0]!] : [...prev, ...uris].slice(0, 10));
         }
     };
 
@@ -163,7 +161,7 @@ const CreatePostModal: React.FC<CreatePostModalProps> = ({ visible, onClose, onP
                         ) : (
                             <View style={styles.placeholderImage}>
                                 <Camera color="#888" size={48} />
-                                <Text style={styles.placeholderText}>Select {isStory ? 'Story' : 'from Gallery'}</Text>
+                                <Text style={styles.placeholderText}>{isStory ? 'Add Story Photo' : 'Take or Choose Photos'}</Text>
                             </View>
                         )}
                     </TouchableOpacity>

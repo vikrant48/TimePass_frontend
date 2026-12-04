@@ -37,6 +37,21 @@
     },
     "runtimeVersion": {
       "policy": "appVersion"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow TimePass to access your photos so you can share them in posts, stories and chats.",
+          "cameraPermission": "Allow TimePass to use your camera to take photos for posts, stories and chats."
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Allow TimePass to use your microphone to record voice messages."
+        }
+      ]
+    ]
   }
 }

@@ -8,7 +8,7 @@ import axios from 'axios';
 import { useAuth } from '../store/AuthContext';
 import { API_URL } from '../config';
 import { Camera, User as UserIcon, Moon, Sun } from 'lucide-react-native';
-import * as ImagePicker from 'expo-image-picker';
+import { pickPhotos } from '../utils/photoPicker';
 import { useTheme } from '../theme/ThemeContext';
 
 const DEMO_AVATARS = [
@@ -51,15 +51,9 @@ const ProfileScreen = () => {
     };
 
     const pickImage = async () => {
-        const result = await ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ['images'],
-            allowsEditing: true,
-            aspect: [1, 1],
-            quality: 1, // compressed once by compressImage()
-        });
-
-        if (!result.canceled) {
-            const asset = result.assets[0];
+        // Camera (selfie) or gallery
+        const [asset] = await pickPhotos({ allowsEditing: true, aspect: [1, 1] });
+        if (asset) {
             // Profile photos are shown small, so 400px is plenty
             setAvatar(await compressImage(asset.uri, asset.width, 400));
         }
